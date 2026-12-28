@@ -17,7 +17,14 @@ export default async function Page({
         page.length > 1))
   )
     notFound();
-  const preview = !process.env.DATABASE_URL;
+  const preview =
+    !process.env.DATABASE_URL ||
+    (!demo &&
+      (!process.env.NEXTAUTH_SECRET ||
+        !process.env.GOOGLE_CLIENT_ID ||
+        !process.env.GOOGLE_CLIENT_SECRET));
+  const courses =
+    process.env.DATABASE_URL && !page ? await db.course.findMany() : [];
   const user = preview ? null : await viewer();
   if (!preview && !user && page) redirect("/" + locale);
   if (user && !page) redirect("/" + locale + "/dashboard");
@@ -30,11 +37,9 @@ export default async function Page({
       page={page?.[0]}
       preview={preview}
       catalog={
-        preview
+        preview && !courses.length && !page
           ? (await import("@/lib/sample.json")).default.courses
-          : user
-            ? []
-            : await db.course.findMany()
+          : courses
       }
       demo={demo}
       google={!!process.env.GOOGLE_CLIENT_ID}

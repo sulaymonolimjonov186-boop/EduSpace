@@ -16,7 +16,8 @@ export async function GET() {
 }
 export async function POST(req: Request) {
   if (
-    req.headers.get("origin") !== new URL(process.env.NEXTAUTH_URL!).origin ||
+    !process.env.NEXTAUTH_URL ||
+    req.headers.get("origin") !== new URL(process.env.NEXTAUTH_URL).origin ||
     req.headers.get("content-type") !== "application/json"
   )
     return fail();

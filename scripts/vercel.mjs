@@ -24,5 +24,12 @@ config.include = [
 writeFileSync("tsconfig.json", JSON.stringify(config), { flag: "wx" });
 execSync("npx prisma generate", { stdio: "inherit" });
 if (process.env.DATABASE_URL && process.env.VERCEL_ENV === "production")
-  execSync("npx prisma migrate deploy", { stdio: "inherit" });
+  execSync("npx prisma migrate deploy", {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      DATABASE_URL:
+        process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL,
+    },
+  });
 execSync("npx next build", { stdio: "inherit" });
