@@ -79,5 +79,7 @@
   "choose": "Select",
   "profile": "Profile",
   "send": "Send",
-  "confirm": "Confirm this action?"
+  "confirm": "Confirm this action?",
+  "preview": "Demo · Changes stay in this tab. Do not enter personal data.",
+  "dbNeeded": "Connect a database to use this feature."
 }

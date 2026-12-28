@@ -79,5 +79,7 @@
   "choose": "Tanlang",
   "profile": "Profil",
   "send": "Yuborish",
-  "confirm": "Amalni tasdiqlaysizmi?"
+  "confirm": "Amalni tasdiqlaysizmi?",
+  "preview": "Demo · O‘zgarishlar faqat shu oynada saqlanadi. Shaxsiy ma’lumot kiritmang.",
+  "dbNeeded": "Bu amal uchun baza ulanishi kerak."
 }

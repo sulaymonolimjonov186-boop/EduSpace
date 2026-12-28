@@ -17,8 +17,9 @@ export default async function Page({
         page.length > 1))
   )
     notFound();
-  const user = await viewer();
-  if (!user && page) redirect("/" + locale);
+  const preview = !process.env.DATABASE_URL;
+  const user = preview ? null : await viewer();
+  if (!preview && !user && page) redirect("/" + locale);
   if (user && !page) redirect("/" + locale + "/dashboard");
   return (
     <Client
@@ -27,7 +28,14 @@ export default async function Page({
         (await import("../../../../messages/" + locale + ".json")).default
       }
       page={page?.[0]}
-      catalog={user ? [] : await db.course.findMany()}
+      preview={preview}
+      catalog={
+        preview
+          ? (await import("@/lib/sample.json")).default.courses
+          : user
+            ? []
+            : await db.course.findMany()
+      }
       demo={demo}
       google={!!process.env.GOOGLE_CLIENT_ID}
       bot={process.env.TELEGRAM_BOT_USERNAME || ""}
