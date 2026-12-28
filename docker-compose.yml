@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: edu
+      POSTGRES_USER: edu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U edu"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://edu:${POSTGRES_PASSWORD}@postgres:5432/edu
+      REDIS_URL: redis://redis:6379
+      LOCAL_DEMO: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports: ["127.0.0.1:3000:3000"]
+    command: sh -c "npx prisma migrate deploy && npm start"
+volumes:
+  data:

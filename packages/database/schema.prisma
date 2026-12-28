@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum Mark {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum Provider {
+  CASH
+  CLICK
+  PAYME
+  UZUM
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  phone        String        @default("")
+  role         Role          @default(STUDENT)
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  telegram     String?       @unique
+  language     String        @default("uz")
+  links        Link[]
+  teaching     Group[]
+  groupId      String?
+  group        Group?        @relation("members", fields: [groupId], references: [id])
+  attendance   Attendance[]
+  payments     Payment[]
+  submissions  Submission[]
+  certificates Certificate[]
+}
+
+model Link {
+  token   String   @id
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expires DateTime
+}
+
+model Course {
+  id      String   @id @default(cuid())
+  uz      String
+  ru      String
+  en      String
+  level   String
+  price   Int
+  modules Module[]
+  groups  Group[]
+  leads   Lead[]
+}
+
+model Module {
+  id       String   @id @default(cuid())
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id])
+  title    String
+  position Int      @default(0)
+  lessons  Lesson[]
+}
+
+model Lesson {
+  id       String  @id @default(cuid())
+  moduleId String
+  module   Module  @relation(fields: [moduleId], references: [id])
+  position Int     @default(0)
+  title    String
+  url      String?
+  kind     String
+  answer   String?
+}
+
+model Group {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  courseId  String
+  course    Course    @relation(fields: [courseId], references: [id])
+  teacherId String
+  teacher   User      @relation(fields: [teacherId], references: [id])
+  students  User[]    @relation("members")
+  meetings  Meeting[]
+  tasks     Task[]
+  notices   Notice[]
+}
+
+model Meeting {
+  id      String       @id @default(cuid())
+  groupId String
+  group   Group        @relation(fields: [groupId], references: [id])
+  date    String
+  time    String
+  room    String
+  marks   Attendance[]
+
+  @@unique([groupId, date, time])
+  @@unique([room, date, time])
+}
+
+model Attendance {
+  meetingId String
+  meeting   Meeting  @relation(fields: [meetingId], references: [id])
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id])
+  status    Mark
+  updatedAt DateTime @updatedAt
+
+  @@id([meetingId, studentId])
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  groupId     String
+  group       Group        @relation(fields: [groupId], references: [id])
+  title       String
+  due         String
+  submissions Submission[]
+}
+
+model Submission {
+  id        String @id @default(cuid())
+  studentId String
+  student   User   @relation(fields: [studentId], references: [id])
+  taskId    String
+  task      Task   @relation(fields: [taskId], references: [id])
+  text      String
+  score     Int?
+
+  @@unique([studentId, taskId])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id])
+  amount    Int
+  provider  Provider
+  reference String?  @unique
+  month     String
+  createdAt DateTime @default(now())
+}
+
+model Lead {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id])
+  stage     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Notice {
+  id        String   @id @default(cuid())
+  groupId   String?
+  group     Group?   @relation(fields: [groupId], references: [id])
+  text      String
+  image     String?
+  createdAt DateTime @default(now())
+}
+
+model Certificate {
+  id        String @id @default(cuid())
+  studentId String
+  student   User   @relation(fields: [studentId], references: [id])
+  title     String
+  url       String
+}
