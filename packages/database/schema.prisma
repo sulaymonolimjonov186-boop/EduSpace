@@ -193,3 +193,13 @@ model Staff {
  failures Int @default(0)
  lockedUntil DateTime?
 }
+
+model Center {
+ id Int @id @default(1)
+ phone String @default("")
+ address String @default("")
+ uz String @default("")
+ ru String @default("")
+ en String @default("")
+ updatedAt DateTime @updatedAt
+}

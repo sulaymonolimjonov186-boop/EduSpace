@@ -36,7 +36,7 @@ export default async function Page({
   const info =
     page && ["about", "contact", "programs"].includes(page[0]) ? page[0] : "";
   if (!user && page && !info) redirect("/" + locale);
-  const courses = !page || info ? await db.course.findMany() : [];
+  const courses = !page || info ? await db.course.findMany({orderBy:{id:"asc"}}) : [];
   if (user && !page) redirect("/" + locale + "/dashboard");
   return (
     <Client
@@ -46,7 +46,7 @@ export default async function Page({
       }
       info={info}
       page={info ? undefined : page?.[0]}
-      catalog={courses}
+      catalog={courses} initialCenter={await db.center.findUnique({where:{id:1}})}
       setup={setup}
       demo={demo}
       google={google}

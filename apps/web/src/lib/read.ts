@@ -74,6 +74,8 @@ export async function read(u: User) {
   ]);
   return {
     me: u.id,
+    center: await db.center.findUnique({ where: { id: 1 } }),
+    botConfigured: !!process.env.TELEGRAM_BOT_TOKEN,
     owner: !!(await db.staff.count({ where: { owner: true, userId: u.id } })),
     role: u.role,
     name: u.name,

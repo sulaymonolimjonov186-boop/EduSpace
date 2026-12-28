@@ -14,6 +14,16 @@ const s = z.string().trim().min(1).max(160),
 const password = z.string().min(12).max(128),
   email = z.string().trim().email().max(254).toLowerCase();
 export const action = z.discriminatedUnion("op", [
+  z.object({
+    op: z.literal("center"),
+    phone: z.union([phone, z.literal("")]).default(""),
+    address: z.string().trim().max(400).default(""),
+    uz: z.string().trim().max(3000).default(""),
+    ru: z.string().trim().max(3000).default(""),
+    en: z.string().trim().max(3000).default(""),
+  }),
+  z.object({ op: z.literal("price"), id, price: amount }),
+  z.object({ op: z.literal("setupBot") }),
   z.object({ op: z.literal("activate"), name, email, password, code: s }),
   z.object({ op: z.literal("newAdmin"), name, email, password }),
   z.object({ op: z.literal("revoke"), id }),

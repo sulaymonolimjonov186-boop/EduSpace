@@ -53,6 +53,7 @@ type Props = {
   locale: "uz" | "ru" | "en";
   messages: Record<string, string>;
   page?: string;
+  initialCenter: Data["center"];
   catalog: Course[];
   setup: boolean;
   enroll: boolean;
@@ -132,7 +133,8 @@ function Panel({
   info,
   page,
   locale,
-  catalog,
+  catalog: initialCatalog,
+  initialCenter,
   demo,
   google,
   bot,
@@ -144,6 +146,44 @@ function Panel({
     client = useQueryClient(),
     { resolvedTheme, setTheme } = useTheme(),
     { menu, toggle } = useUI();
+  const { data: published } = useQuery<{
+    center: Data["center"];
+    catalog: Course[];
+  }>({
+    queryKey: ["published"],
+    enabled: !page,
+    initialData: { center: initialCenter, catalog: initialCatalog },
+    refetchInterval: 10000,
+    queryFn: async () => {
+      const r = await fetch("/api/public", { cache: "no-store" });
+      if (!r.ok) throw Error();
+      return r.json();
+    },
+  });
+  const { catalog, center } = published;
+  const description =
+    center?.[locale] || center?.uz || center?.en || center?.ru;
+  const contactDetails = (
+    <div className="centerDetails">
+      {center?.phone && (
+        <a href={"tel:" + center.phone.replace(/[^+0-9]/g, "")}>
+          {center.phone}
+        </a>
+      )}
+      {center?.address && (
+        <a
+          target="_blank"
+          rel="noreferrer"
+          href={
+            "https://www.google.com/maps/search/?api=1&query=" +
+            encodeURIComponent(center.address)
+          }
+        >
+          {center.address} ↗
+        </a>
+      )}
+    </div>
+  );
   const [topic, choose] = useState(""),
     [sent, finish] = useState(false);
   useEffect(() => {
@@ -420,6 +460,7 @@ function Panel({
               <section className="contactIntro">
                 <small>EDUSPACE / ENGLISH ACADEMY</small>
                 <h1>{t("question")}</h1>
+                {contactDetails}
                 <p>{t("privacy")}</p>
               </section>
               <section>
@@ -493,6 +534,13 @@ function Panel({
                   </Link>
                 </Button>
               </div>
+              {description && info !== "programs" && (
+                <section>
+                  <h2>{t("about")}</h2>
+                  <p className="whitespace-pre-wrap">{description}</p>
+                  {contactDetails}
+                </section>
+              )}
               {info === "about" ? (
                 steps
               ) : (
@@ -576,6 +624,7 @@ function Panel({
         </main>
         <footer className="row">
           <strong>EduSpace</strong>
+          {contactDetails}
           <Link href={path("contact")}>{t("reach")} ↗</Link>
         </footer>
         {modal === "login"
@@ -1185,6 +1234,21 @@ function Panel({
                     {c[locale]} · {c.level}
                   </h2>
                   <b>{money(c.price)}</b>
+                  {admin && (
+                    <details className="priceEdit" key={c.price}>
+                      <summary>
+                        {t("edit")} · {t("price")}
+                      </summary>
+                      {form(
+                        "price",
+                        <>
+                          {field("price", "price", "number", String(c.price))}
+                          <p>{t("impact")}</p>
+                        </>,
+                        { id: c.id },
+                      )}
+                    </details>
+                  )}
                 </div>
                 {c.modules.map((m) => (
                   <article key={m.id} {...drag(m.id, "module")}>
@@ -1385,6 +1449,57 @@ function Panel({
             </p>
             <div className="tools">{tools}</div>
             {admin && (
+              <article
+                className="centerEditor"
+                key={String(d.center?.updatedAt)}
+              >
+                <h3>{t("center")}</h3>
+                {form(
+                  "center",
+                  <>
+                    {field(
+                      "phone",
+                      "phone",
+                      "tel",
+                      d.center?.phone || "",
+                      true,
+                    )}
+                    {field(
+                      "address",
+                      "address",
+                      "text",
+                      d.center?.address || "",
+                      true,
+                    )}
+                    {(["uz", "ru", "en"] as const).map((lang) => (
+                      <label key={lang}>
+                        {t("about")} · {lang.toUpperCase()}
+                        <textarea
+                          name={lang}
+                          defaultValue={d.center?.[lang] || ""}
+                          maxLength={3000}
+                        />
+                      </label>
+                    ))}
+                  </>,
+                )}
+                <Link href={path("about")} target="_blank">
+                  {t("about")} ↗
+                </Link>
+              </article>
+            )}
+            {d.owner && (
+              <article>
+                <h3>Telegram</h3>
+                <p>{t("botHelp")}</p>
+                {d.botConfigured && (
+                  <Button disabled={busy} onClick={() => post("setupBot")}>
+                    {t("setupBot")}
+                  </Button>
+                )}
+              </article>
+            )}
+            {admin && (
               <article>
                 <h3>{t("change")}</h3>
                 {form(
@@ -1425,7 +1540,7 @@ function Panel({
                   ))}
               </article>
             )}
-            {bot && (
+            {d.botConfigured && (
               <Button onClick={() => post("link")}>
                 {t("link")}{" "}
                 {d.users.find((u) => u.id === d.me)?.linked ? "✓" : ""}

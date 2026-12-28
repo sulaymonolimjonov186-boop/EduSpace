@@ -1,3 +1,5 @@
+import { connectBot } from "bot/config";
+import { Api } from "grammy";
 import { db, cache, refresh } from "@/lib/db";
 import { viewer } from "@/lib/auth";
 import { read } from "@/lib/read";
@@ -90,6 +92,31 @@ export async function POST(req: Request) {
       )
         return fail();
       switch (a.op) {
+        case "center": {
+          const { op, ...data } = a;
+          await db.center.upsert({
+            where: { id: 1 },
+            create: { id: 1, ...data },
+            update: data,
+          });
+          break;
+        }
+        case "price":
+          await db.course.update({
+            where: { id: a.id },
+            data: { price: a.price },
+          });
+          break;
+        case "setupBot": {
+          if (!(await db.staff.count({ where: { owner: true, userId: u.id } })))
+            return fail();
+          try {
+            return Response.json({ result: "✓ @" + (await connectBot()) });
+          } catch {
+            return fail(409);
+          }
+        }
+
         case "newAdmin":
         case "revoke": {
           if (!(await db.staff.count({ where: { userId: u.id, owner: true } })))
@@ -371,7 +398,10 @@ export async function POST(req: Request) {
           break;
         }
         case "link": {
-          if (!process.env.TELEGRAM_BOT_USERNAME) return fail(409);
+          if (!process.env.TELEGRAM_BOT_TOKEN) return fail(409);
+          const username = (
+            await new Api(process.env.TELEGRAM_BOT_TOKEN).getMe()
+          ).username;
           const token = randomBytes(24).toString("hex");
           await db.$transaction([
             db.link.deleteMany({ where: { userId: u.id } }),
@@ -384,11 +414,7 @@ export async function POST(req: Request) {
             }),
           ]);
           return Response.json({
-            url:
-              "https://t.me/" +
-              process.env.TELEGRAM_BOT_USERNAME +
-              "?start=" +
-              token,
+            url: "https://t.me/" + username + "?start=" + token,
           });
         }
       }

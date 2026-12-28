@@ -1,7 +1,8 @@
+import { webhookSecret } from "bot/config";
 import { createWebhook, alertAdmin } from "bot/index";
 let handler: ReturnType<typeof createWebhook> | undefined;
 export async function POST(req: Request) {
-  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  const secret = webhookSecret();
   if (
     !secret ||
     !process.env.TELEGRAM_BOT_TOKEN ||

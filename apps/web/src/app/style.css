@@ -884,3 +884,36 @@ tr:hover {
     max-width: 100%;
   }
 }
+.centerDetails {
+  display: flex;
+  gap: 10px 22px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+.centerDetails:empty {
+  display: none;
+}
+.centerDetails a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.centerEditor form,
+.priceEdit form {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  max-width: 760px;
+}
+.priceEdit[open] {
+  width: 100%;
+}
+.priceEdit summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+  padding: 8px 0;
+}
+.centerEditor textarea {
+  min-height: 125px;
+}

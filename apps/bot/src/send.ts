@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { Api } from "grammy";
 export async function send(
   chat: string | null | undefined,
@@ -14,5 +15,15 @@ export async function send(
     return false;
   }
 }
-export const alertAdmin = (text: string) =>
-  send(process.env.TELEGRAM_ADMIN_CHAT, text);
+export async function alertAdmin(text: string) {
+  if (!process.env.TELEGRAM_BOT_TOKEN) return false;
+  try {
+    const owner = await db.user.findFirst({
+      where: { staff: { owner: true }, active: true },
+      select: { telegram: true },
+    });
+    return await send(owner?.telegram || process.env.TELEGRAM_ADMIN_CHAT, text);
+  } catch {
+    return false;
+  }
+}

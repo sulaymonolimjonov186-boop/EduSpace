@@ -1,3 +1,4 @@
+import { webhookSecret } from "./config";
 import { Bot, InlineKeyboard, webhookCallback } from "grammy";
 import { db, refresh } from "@/lib/db";
 import { day } from "shared/input";
@@ -216,7 +217,7 @@ export function createWebhook() {
       ]);
   });
   return webhookCallback(bot, "std/http", {
-    secretToken: process.env.TELEGRAM_WEBHOOK_SECRET,
+    secretToken: webhookSecret(),
   });
 }
 export { alertAdmin };

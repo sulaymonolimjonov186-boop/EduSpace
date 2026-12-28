@@ -115,5 +115,10 @@
   "sent": "Your enquiry has been received.",
   "topic": "Course interest",
   "other": "General question",
-  "openNow": "Open for enrollment"
+  "openNow": "Open for enrollment",
+  "center": "Centre details",
+  "address": "Address",
+  "impact": "This changes this month’s balance for all groups on this course. Recorded payments stay unchanged.",
+  "setupBot": "Activate bot",
+  "botHelp": "Create a bot in BotFather. Add TELEGRAM_BOT_TOKEN to Vercel Production and redeploy. Activate the bot, link Telegram and press Start."
 }
