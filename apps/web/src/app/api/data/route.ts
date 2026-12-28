@@ -50,12 +50,21 @@ export async function POST(req: Request) {
           staff: { create: { owner: true, digest: await digest(a.password) } },
         },
       });
-    } else if (a.op === "lead") {
+    } else if (a.op === "lead" || a.op === "inquiry") {
       if (cache) {
         const key = "lead:" + a.phone.replace(/\D/g, "");
         if (!(await cache.set(key, "1", "EX", 60, "NX"))) return fail(429);
       }
       const { op, ...data } = a;
+      if (
+        await db.lead.findFirst({
+          where: {
+            phone: data.phone,
+            createdAt: { gt: new Date(Date.now() - 60000) },
+          },
+        })
+      )
+        return fail(429);
       await db.lead.create({ data });
       await alertAdmin("📩 " + a.name + " · " + a.phone);
     } else {

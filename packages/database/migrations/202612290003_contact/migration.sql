@@ -1,0 +1,1 @@
+ALTER TABLE "Lead" ALTER COLUMN "courseId" DROP NOT NULL, ADD COLUMN "message" TEXT;

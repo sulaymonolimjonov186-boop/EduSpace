@@ -22,6 +22,7 @@ export const action = z.discriminatedUnion("op", [
     current: z.string().min(1).max(128),
     password,
   }),
+  z.object({ op: z.literal("inquiry"), name, phone, message: text }),
   z.object({ op: z.literal("lead"), name, phone, courseId }),
   z.object({
     op: z.literal("move"),

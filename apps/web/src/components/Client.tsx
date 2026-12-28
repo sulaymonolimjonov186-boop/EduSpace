@@ -49,6 +49,7 @@ import type { Data } from "@/lib/read";
 import { Button } from "./ui/button";
 import Dashboard from "./Dashboard";
 type Props = {
+  info: string;
   locale: "uz" | "ru" | "en";
   messages: Record<string, string>;
   page?: string;
@@ -128,6 +129,7 @@ function Telegram({ bot }: { bot: string }) {
   return <div ref={ref} />;
 }
 function Panel({
+  info,
   page,
   locale,
   catalog,
@@ -142,6 +144,12 @@ function Panel({
     client = useQueryClient(),
     { resolvedTheme, setTheme } = useTheme(),
     { menu, toggle } = useUI();
+  const [topic, choose] = useState(""),
+    [sent, finish] = useState(false);
+  useEffect(() => {
+    choose(new URLSearchParams(location.search).get("topic") || "");
+    finish(false);
+  }, [info]);
   const [toast, msg] = useState(""),
     [modal, open] = useState(""),
     [edit, setEdit] = useState<Person>(),
@@ -210,6 +218,7 @@ function Panel({
       }
       if (data.url) window.open(data.url, "_self");
       await client.invalidateQueries();
+      if (op === "inquiry") finish(true);
       notify(data.result || t("saved"));
       if (op !== "quiz") open("");
     } catch {
@@ -233,7 +242,9 @@ function Panel({
         aria-label="Language"
         className="lang"
         value={locale}
-        onChange={(e) => router.push("/" + e.target.value + "/" + (page || ""))}
+        onChange={(e) =>
+          router.push("/" + e.target.value + "/" + (page || info || ""))
+        }
       >
         {["uz", "ru", "en"].map((k) => (
           <option key={k} value={k}>
@@ -352,11 +363,48 @@ function Panel({
   );
   const courseList = (items: Course[]) =>
     items.map((c) => ({ id: c.id, name: c[locale] }));
+  const programs = [
+    "General English",
+    "Speaking Club",
+    "IELTS Preparation",
+    "Business English",
+  ];
+  const links = [
+    ["", "home"],
+    ["about", "about"],
+    ["programs", "courses"],
+    ["contact", "reach"],
+  ];
+  const steps = (
+    <>
+      <h2>{t("steps")}</h2>
+      <div className="gridCards">
+        {["first", "second", "third"].map((k, i) => (
+          <section key={k}>
+            <span className="tag">0{i + 1}</span>
+            <h3>{t(k)}</h3>
+            <p>{t(k + "Text")}</p>
+          </section>
+        ))}
+      </div>
+    </>
+  );
   if (!page)
     return (
       <div className="public">
         <header>
           {logo}
+          <div className="siteLinks">
+            {links.map(([href, title]) => (
+              <Link
+                key={title}
+                href={path(href)}
+                aria-current={info === href ? "page" : undefined}
+              >
+                {t(title)}
+              </Link>
+            ))}
+          </div>
           <div className="flex items-center gap-2">
             {tools}
             {
@@ -367,34 +415,149 @@ function Panel({
           </div>
         </header>
         <main>
-          <div className="hero">
-            <small>EDUSPACE　/　ENGLISH ACADEMY</small>
-            <h1>{t("hero")}</h1>
-            {enroll && catalog.length > 0 && (
-              <Button className="primary" onClick={() => open("join")}>
-                {t("join")} <ArrowRight />
-              </Button>
-            )}
-          </div>
-          <h2>{t("courses")}</h2>
-          {!catalog.length && (
-            <section>
-              <p>{t("noCourses")}</p>
-            </section>
-          )}
-          <div className="gridCards">
-            {catalog.map((c) => (
-              <section key={c.id}>
-                <span className="tag">{c.level}</span>
-                <h2>{c[locale]}</h2>
-                <p>{t("price")}</p>
-                <strong>{money(c.price)}</strong>
-                {enroll && (
-                  <Button onClick={() => open(c.id)}>{t("join")}</Button>
+          {info === "contact" ? (
+            <div className="contactGrid">
+              <section className="contactIntro">
+                <small>EDUSPACE / ENGLISH ACADEMY</small>
+                <h1>{t("question")}</h1>
+                <p>{t("privacy")}</p>
+              </section>
+              <section>
+                {sent ? (
+                  <h2 role="status">✓ {t("sent")}</h2>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const data = new FormData(e.currentTarget);
+                      void post("inquiry", {
+                        name: data.get("name"),
+                        phone: data.get("phone"),
+                        message:
+                          (topic ? topic + " · " : "") + data.get("question"),
+                      });
+                    }}
+                  >
+                    {field("name")}
+                    {field("phone", "phone", "tel")}
+                    <label>
+                      {t("topic")}
+                      <select
+                        value={topic}
+                        onChange={(e) => choose(e.target.value)}
+                      >
+                        <option value="">{t("other")}</option>
+                        {programs.map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t("question")}
+                      <textarea name="question" required maxLength={900} />
+                    </label>
+                    <Button disabled={busy} className="primary">
+                      {t("send")}
+                      <Send />
+                    </Button>
+                  </form>
                 )}
               </section>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <>
+              <div className="hero">
+                <small>EDUSPACE　/　ENGLISH ACADEMY</small>
+                <h1>
+                  {t(
+                    info === "about"
+                      ? "mission"
+                      : info === "programs"
+                        ? "ideas"
+                        : "hero",
+                  )}
+                </h1>
+                <p>
+                  {t(
+                    info === "about"
+                      ? "focus"
+                      : info === "programs"
+                        ? "ideasText"
+                        : "intro",
+                  )}
+                </p>
+                <Button asChild className="primary">
+                  <Link href={path(info ? "contact" : "programs")}>
+                    {t(info ? "reach" : "courses")}
+                    <ArrowRight />
+                  </Link>
+                </Button>
+              </div>
+              {info === "about" ? (
+                steps
+              ) : (
+                <>
+                  {!info && (
+                    <div className="row">
+                      <h2>{t("ideas")}</h2>
+                      <Link href={path("about")}>{t("about")} ↗</Link>
+                    </div>
+                  )}
+                  {!info && <p>{t("ideasText")}</p>}
+                  <div className="gridCards">
+                    {programs.map((x, i) => {
+                      const Icon = [
+                        BookOpen,
+                        UsersRound,
+                        GraduationCap,
+                        NotebookPen,
+                      ][i];
+                      return (
+                        <section className="program" key={x}>
+                          <i className={"tone" + i}>
+                            <Icon />
+                          </i>
+                          <small>
+                            {["A1 – A2", "A2 – B2", "B1 – C1", "B1 – C1"][i]}
+                          </small>
+                          <h2>{x}</h2>
+                          <p>{t("g" + (i + 1))}</p>
+                          <Button asChild>
+                            <Link
+                              href={
+                                path("contact") +
+                                "?topic=" +
+                                encodeURIComponent(x)
+                              }
+                            >
+                              {t("ask")} <ArrowRight />
+                            </Link>
+                          </Button>
+                        </section>
+                      );
+                    })}
+                  </div>
+                  {catalog.length > 0 && <h2>{t("openNow")}</h2>}
+                  <div className="gridCards">
+                    {catalog.map((c) => (
+                      <section key={c.id}>
+                        <span className="tag">{c.level}</span>
+                        <h2>{c[locale]}</h2>
+                        <p>{t("price")}</p>
+                        <strong>{money(c.price)}</strong>
+                        {enroll && (
+                          <Button onClick={() => open(c.id)}>
+                            {t("join")}
+                          </Button>
+                        )}
+                      </section>
+                    ))}
+                  </div>
+                </>
+              )}
+              {!info && steps}
+            </>
+          )}
           {demo && (
             <section>
               <b>LOCAL DEMO</b>
@@ -411,6 +574,10 @@ function Panel({
             </section>
           )}
         </main>
+        <footer className="row">
+          <strong>EduSpace</strong>
+          <Link href={path("contact")}>{t("reach")} ↗</Link>
+        </footer>
         {modal === "login"
           ? dialog(
               "login",
@@ -1161,7 +1328,10 @@ function Panel({
                     >
                       <b>{l.name}</b>
                       <p>{l.phone}</p>
-                      <small>{course(l.courseId)?.[locale]}</small>
+                      <small>
+                        {l.courseId ? course(l.courseId)?.[locale] : t("reach")}
+                      </small>
+                      <p className="whitespace-pre-wrap">{l.message}</p>
                       <select
                         value={i}
                         onChange={(e) =>

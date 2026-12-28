@@ -800,3 +800,87 @@ tr:hover {
     font-size: 15px;
   }
 }
+.siteLinks {
+  display: flex;
+  gap: clamp(14px, 2vw, 34px);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.siteLinks [aria-current] {
+  color: var(--accent);
+  border-bottom: 2px solid currentColor;
+}
+.public .hero p {
+  max-width: 46%;
+  line-height: 1.75;
+  color: #305246;
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+.public section p {
+  font-size: 15px;
+  line-height: 1.7;
+}
+.public .program .btn {
+  margin-top: auto;
+}
+.program i {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+.contactGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+.public .contactIntro {
+  background: #edf1e4 url(/hills.svg) right bottom/100% auto no-repeat;
+  color: #203b35;
+  padding: 36px 32px 175px;
+}
+.public .contactIntro h1 {
+  max-width: 100%;
+  font-size: clamp(30px, 4vw, 46px);
+}
+.public .contactIntro p,
+.contactIntro small {
+  color: #305246;
+}
+.public footer {
+  padding: 24px 5%;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 950px) {
+  .public header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 12px;
+    gap: 14px;
+  }
+  .siteLinks {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .contactGrid {
+    grid-template-columns: 1fr;
+  }
+  .public .contactIntro {
+    background-size: auto 110px;
+    padding: 20px 20px 110px;
+  }
+  .public .hero p {
+    max-width: 100%;
+  }
+  .public .hero {
+    background-size: auto 130px;
+    padding-bottom: 130px;
+  }
+  .public h1 {
+    max-width: 100%;
+  }
+}

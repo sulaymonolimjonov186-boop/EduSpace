@@ -160,8 +160,9 @@ model Lead {
   id        String   @id @default(cuid())
   name      String
   phone     String
-  courseId  String
-  course    Course   @relation(fields: [courseId], references: [id])
+  courseId  String?
+  message String?
+  course    Course?  @relation(fields: [courseId], references: [id])
   stage     Int      @default(0)
   createdAt DateTime @default(now())
 }
