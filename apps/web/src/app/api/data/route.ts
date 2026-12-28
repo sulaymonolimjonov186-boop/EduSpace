@@ -3,7 +3,8 @@ import { viewer } from "@/lib/auth";
 import { read } from "@/lib/read";
 import { action, day } from "shared/input";
 import { send, alertAdmin } from "bot/send";
-import { randomBytes } from "node:crypto";
+import { digest, authenticate } from "@/lib/staff";
+import { randomBytes, createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 const fail = (status = 403) => Response.json({ error: true }, { status });
 export async function GET() {
@@ -16,8 +17,10 @@ export async function GET() {
 }
 export async function POST(req: Request) {
   if (
-    !process.env.NEXTAUTH_URL ||
-    req.headers.get("origin") !== new URL(process.env.NEXTAUTH_URL).origin ||
+    req.headers.get("origin") !==
+      (process.env.NEXTAUTH_URL
+        ? new URL(process.env.NEXTAUTH_URL).origin
+        : new URL(req.url).origin) ||
     req.headers.get("content-type") !== "application/json"
   )
     return fail();
@@ -25,7 +28,29 @@ export async function POST(req: Request) {
   if (!parsed.success) return fail(400);
   const a = parsed.data;
   try {
-    if (a.op === "lead") {
+    if (a.op === "activate") {
+      const expected =
+        process.env.OWNER_SETUP_HASH ||
+        (process.env.VERCEL_ENV === "production" &&
+        process.env.VERCEL_PROJECT_PRODUCTION_URL ===
+          "eduspace-academy-186.vercel.app"
+          ? "d163d66e7611104f0597d963b96bd2b85d53aaf9f7cd98d6f72d64b496bfe080"
+          : "");
+      if (
+        !expected ||
+        createHash("sha256").update(a.code).digest("hex") !== expected ||
+        (await db.staff.count({ where: { owner: true } }))
+      )
+        return fail();
+      await db.user.create({
+        data: {
+          name: a.name,
+          email: a.email,
+          role: "ADMIN",
+          staff: { create: { owner: true, digest: await digest(a.password) } },
+        },
+      });
+    } else if (a.op === "lead") {
       if (cache) {
         const key = "lead:" + a.phone.replace(/\D/g, "");
         if (!(await cache.set(key, "1", "EX", 60, "NX"))) return fail(429);
@@ -56,6 +81,38 @@ export async function POST(req: Request) {
       )
         return fail();
       switch (a.op) {
+        case "newAdmin":
+        case "revoke": {
+          if (!(await db.staff.count({ where: { userId: u.id, owner: true } })))
+            return fail();
+          if (a.op === "newAdmin")
+            await db.user.create({
+              data: {
+                name: a.name,
+                email: a.email,
+                role: "ADMIN",
+                staff: { create: { digest: await digest(a.password) } },
+              },
+            });
+          else
+            await db.user.update({
+              where: { id: a.id, role: "ADMIN", staff: { owner: false } },
+              data: { active: false },
+            });
+          break;
+        }
+        case "password": {
+          const row = await authenticate(u.email, a.current);
+          if (!row || a.current === a.password) return fail();
+          await db.staff.update({
+            where: { userId: u.id, version: row.version },
+            data: {
+              digest: await digest(a.password),
+              version: { increment: 1 },
+            },
+          });
+          break;
+        }
         case "person": {
           const { op, id, ...fields } = a;
           const data = {

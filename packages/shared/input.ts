@@ -11,7 +11,17 @@ const s = z.string().trim().min(1).max(160),
   title = s,
   amount = z.coerce.number().int().positive().max(2000000000),
   date = z.string().date();
+const password = z.string().min(12).max(128),
+  email = z.string().trim().email().max(254).toLowerCase();
 export const action = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("activate"), name, email, password, code: s }),
+  z.object({ op: z.literal("newAdmin"), name, email, password }),
+  z.object({ op: z.literal("revoke"), id }),
+  z.object({
+    op: z.literal("password"),
+    current: z.string().min(1).max(128),
+    password,
+  }),
   z.object({ op: z.literal("lead"), name, phone, courseId }),
   z.object({
     op: z.literal("move"),

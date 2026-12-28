@@ -80,5 +80,14 @@
   "profile": "Profile",
   "send": "Send",
   "confirm": "Confirm this action?",
-  "noCourses": "No courses are currently open for enrollment."
+  "noCourses": "No courses are currently open for enrollment.",
+  "activate": "Activate owner",
+  "code": "Activation code",
+  "current": "Current password",
+  "secret": "Password",
+  "password": "New password (12+ characters)",
+  "badLogin": "Check credentials. After 6 errors wait 10 minutes.",
+  "change": "Change password",
+  "newAdmin": "Add admin",
+  "revoke": "Revoke access"
 }

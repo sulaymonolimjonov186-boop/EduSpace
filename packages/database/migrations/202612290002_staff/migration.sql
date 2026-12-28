@@ -1,0 +1,6 @@
+CREATE TABLE "Staff" (
+ "userId" TEXT PRIMARY KEY REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+ "digest" TEXT NOT NULL, "owner" BOOLEAN NOT NULL DEFAULT false,
+ "version" INTEGER NOT NULL DEFAULT 1, "failures" INTEGER NOT NULL DEFAULT 0, "lockedUntil" TIMESTAMP(3)
+);
+CREATE UNIQUE INDEX "sole_owner" ON "Staff" ("owner") WHERE "owner";

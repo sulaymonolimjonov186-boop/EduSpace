@@ -80,5 +80,14 @@
   "profile": "Profil",
   "send": "Yuborish",
   "confirm": "Amalni tasdiqlaysizmi?",
-  "noCourses": "Hozircha ro‘yxatdan o‘tish uchun ochiq kurslar yo‘q."
+  "noCourses": "Hozircha ro‘yxatdan o‘tish uchun ochiq kurslar yo‘q.",
+  "activate": "Superadminni faollashtirish",
+  "code": "Bir martalik faollashtirish kodi",
+  "current": "Joriy parol",
+  "secret": "Parol",
+  "password": "Yangi parol (kamida 12 belgi)",
+  "badLogin": "Email yoki parol xato. 6 xato urinishdan so‘ng 10 daqiqa kuting.",
+  "change": "Parolni almashtirish",
+  "newAdmin": "Admin qo‘shish",
+  "revoke": "Kirishni bekor qilish"
 }

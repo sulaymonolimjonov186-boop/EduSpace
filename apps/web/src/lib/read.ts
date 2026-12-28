@@ -74,6 +74,7 @@ export async function read(u: User) {
   ]);
   return {
     me: u.id,
+    owner: !!(await db.staff.count({ where: { owner: true, userId: u.id } })),
     role: u.role,
     name: u.name,
     groups,

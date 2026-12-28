@@ -53,6 +53,7 @@ type Props = {
   messages: Record<string, string>;
   page?: string;
   catalog: Course[];
+  setup: boolean;
   enroll: boolean;
   demo: boolean;
   google: boolean;
@@ -126,7 +127,16 @@ function Telegram({ bot }: { bot: string }) {
   }, [bot]);
   return <div ref={ref} />;
 }
-function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
+function Panel({
+  page,
+  locale,
+  catalog,
+  demo,
+  google,
+  bot,
+  enroll,
+  setup,
+}: Props) {
   const t = useTranslations(),
     router = useRouter(),
     client = useQueryClient(),
@@ -145,6 +155,7 @@ function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
   const [receipt, setReceipt] = useState("");
   useEffect(() => {
     const p = new URLSearchParams(location.search);
+    if (p.has("login") && !page) open("login");
     filter(p.get("group") || "");
     pick(p.get("id") || "");
     setDate(p.get("date") || day());
@@ -188,6 +199,15 @@ function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
       });
       if (!r.ok) throw Error();
       const data = await r.json();
+      if (op === "password") {
+        await signOut({ redirect: false });
+        location.assign("/" + locale);
+        return;
+      }
+      if (op === "activate") {
+        location.assign("/" + locale + "?login=1");
+        return;
+      }
       if (data.url) window.open(data.url, "_self");
       await client.invalidateQueries();
       notify(data.result || t("saved"));
@@ -317,6 +337,19 @@ function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
       </motion.section>
     </div>
   );
+  const pass = (name = "password") => (
+    <label>
+      {t(name)}
+      <input
+        required
+        type="password"
+        autoComplete={name === "current" ? "current-password" : "new-password"}
+        minLength={12}
+        maxLength={128}
+        name={name}
+      />
+    </label>
+  );
   const courseList = (items: Course[]) =>
     items.map((c) => ({ id: c.id, name: c[locale] }));
   if (!page)
@@ -326,11 +359,11 @@ function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
           {logo}
           <div className="flex items-center gap-2">
             {tools}
-            {(google || bot) && (
+            {
               <Button className="primary" onClick={() => open("login")}>
                 {t("login")}
               </Button>
-            )}
+            }
           </div>
         </header>
         <main>
@@ -382,6 +415,47 @@ function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
           ? dialog(
               "login",
               <>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const credentials = Object.fromEntries(
+                      new FormData(e.currentTarget),
+                    );
+                    wait(true);
+                    try {
+                      const result = await signIn("staff", {
+                        ...credentials,
+                        redirect: false,
+                      });
+                      if (result?.ok && !result.error)
+                        location.assign(path("dashboard"));
+                      else notify(t("badLogin"));
+                    } catch {
+                      notify(t("error"));
+                    } finally {
+                      wait(false);
+                    }
+                  }}
+                >
+                  {field("email", "email", "email")}
+                  <label>
+                    {t("secret")}
+                    <input
+                      required
+                      type="password"
+                      name="password"
+                      autoComplete="current-password"
+                    />
+                  </label>
+                  <Button className="primary" disabled={busy}>
+                    {t("login")}
+                  </Button>
+                </form>
+                {setup && (
+                  <button onClick={() => open("activate")}>
+                    {t("activate")}
+                  </button>
+                )}
                 {google && (
                   <Button onClick={() => signIn("google")}>
                     Google · {t("login")}
@@ -390,20 +464,33 @@ function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
                 {bot && <Telegram bot={bot} />}
               </>,
             )
-          : modal &&
-            dialog(
-              "join",
-              form(
-                "lead",
-                <>
-                  {field("name")}
-                  {field("phone", "phone", "tel")}
-                  {select("courseId", "course", courseList(catalog), modal)}
-                </>,
-                {},
-                "send",
-              ),
-            )}
+          : modal === "activate" && setup
+            ? dialog(
+                "activate",
+                form(
+                  "activate",
+                  <>
+                    {field("code", "code", "password")}
+                    {field("name")}
+                    {field("email", "email", "email")}
+                    {pass()}
+                  </>,
+                ),
+              )
+            : modal &&
+              dialog(
+                "join",
+                form(
+                  "lead",
+                  <>
+                    {field("name")}
+                    {field("phone", "phone", "tel")}
+                    {select("courseId", "course", courseList(catalog), modal)}
+                  </>,
+                  {},
+                  "send",
+                ),
+              )}
         {toastUI}
       </div>
     );
@@ -1123,9 +1210,51 @@ function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
           <section>
             <h2>{d.name}</h2>
             <p>
-              {t(d.role)} · {d.users.find((u) => u.id === d.me)?.email}
+              {d.owner ? "Superadmin" : t(d.role)} ·{" "}
+              {d.users.find((u) => u.id === d.me)?.email}
             </p>
             <div className="tools">{tools}</div>
+            {admin && (
+              <article>
+                <h3>{t("change")}</h3>
+                {form(
+                  "password",
+                  <>
+                    {pass("current")}
+                    {pass()}
+                  </>,
+                )}
+              </article>
+            )}
+            {d.owner && (
+              <article>
+                <h3>{t("newAdmin")}</h3>
+                {form(
+                  "newAdmin",
+                  <>
+                    {field("name")}
+                    {field("email", "email", "email")}
+                    {pass()}
+                  </>,
+                  {},
+                  "add",
+                )}
+                {d.users
+                  .filter((x) => x.role === "ADMIN" && x.id !== d.me)
+                  .map((x) => (
+                    <div className="row" key={x.id}>
+                      {x.name} · {x.email}
+                      <Button
+                        onClick={() =>
+                          confirm(t("confirm")) && post("revoke", { id: x.id })
+                        }
+                      >
+                        {t("revoke")}
+                      </Button>
+                    </div>
+                  ))}
+              </article>
+            )}
             {bot && (
               <Button onClick={() => post("link")}>
                 {t("link")}{" "}
@@ -1193,7 +1322,7 @@ function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
           <i>{initials(d.name)}</i>
           <div>
             <b>{d.name}</b>
-            <p>{t(d.role)}</p>
+            <p>{d.owner ? "Superadmin" : t(d.role)}</p>
           </div>
           <button
             aria-label={t("logout")}

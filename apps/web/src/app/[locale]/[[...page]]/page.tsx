@@ -31,7 +31,8 @@ export default async function Page({
     e.TELEGRAM_WEBHOOK_SECRET
       ? e.TELEGRAM_BOT_USERNAME || ""
       : "";
-  const user = demo || google || bot ? await viewer() : null;
+  const user = await viewer();
+  const setup = !user && !(await db.staff.count({ where: { owner: true } }));
   if (!user && page) redirect("/" + locale);
   const courses = !page ? await db.course.findMany() : [];
   if (user && !page) redirect("/" + locale + "/dashboard");
@@ -43,10 +44,11 @@ export default async function Page({
       }
       page={page?.[0]}
       catalog={courses}
+      setup={setup}
       demo={demo}
       google={google}
       bot={bot}
-      enroll={!!e.NEXTAUTH_URL && !!(google || demo)}
+      enroll={!setup || demo || google}
     />
   );
 }

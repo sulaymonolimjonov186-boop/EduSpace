@@ -28,6 +28,7 @@ enum Provider {
 }
 
 model User {
+  staff Staff?
   id           String        @id @default(cuid())
   email        String        @unique
   name         String
@@ -180,4 +181,14 @@ model Certificate {
   student   User   @relation(fields: [studentId], references: [id])
   title     String
   url       String
+}
+
+model Staff {
+ userId String @id
+ user User @relation(fields:[userId], references:[id],onDelete:Cascade)
+ digest String
+ owner Boolean @default(false)
+ version Int @default(1)
+ failures Int @default(0)
+ lockedUntil DateTime?
 }
