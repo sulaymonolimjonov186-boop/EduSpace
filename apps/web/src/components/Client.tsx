@@ -184,6 +184,7 @@ function Panel({
       )}
     </div>
   );
+  const [startCmd, setStartCmd] = useState("");
   const [topic, choose] = useState(""),
     [sent, finish] = useState(false);
   useEffect(() => {
@@ -256,7 +257,10 @@ function Panel({
         location.assign("/" + locale + "?login=1");
         return;
       }
-      if (data.url) window.open(data.url, "_self");
+      if (data.url) {
+        setStartCmd("/start " + new URL(data.url).searchParams.get("start"));
+        window.open(data.url, "_self");
+      }
       await client.invalidateQueries();
       if (op === "inquiry") finish(true);
       notify(data.result || t("saved"));
@@ -1538,6 +1542,22 @@ function Panel({
                       </Button>
                     </div>
                   ))}
+              </article>
+            )}
+            {startCmd && !d.users.find((x) => x.id === d.me)?.linked && (
+              <article>
+                <p>{t("manualLink")}</p>
+                <code style={{ overflowWrap: "anywhere" }}>{startCmd}</code>
+                <Button
+                  onClick={() =>
+                    navigator.clipboard
+                      .writeText(startCmd)
+                      .then(() => notify("✓"))
+                      .catch(() => notify(t("error")))
+                  }
+                >
+                  {t("copy")}
+                </Button>
               </article>
             )}
             {d.botConfigured && (

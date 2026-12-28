@@ -120,5 +120,7 @@
   "address": "Address",
   "impact": "This changes this month’s balance for all groups on this course. Recorded payments stay unchanged.",
   "setupBot": "Activate bot",
-  "botHelp": "Create a bot in BotFather. Add TELEGRAM_BOT_TOKEN to Vercel Production and redeploy. Activate the bot, link Telegram and press Start."
+  "botHelp": "Create a bot in BotFather. Add TELEGRAM_BOT_TOKEN to Vercel Production and redeploy. Activate the bot, link Telegram and press Start.",
+  "copy": "Copy",
+  "manualLink": "If Start fails, send this command only to your bot in a private chat within 5 minutes. Keep it secret."
 }

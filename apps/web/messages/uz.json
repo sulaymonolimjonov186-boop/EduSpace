@@ -120,5 +120,7 @@
   "address": "Manzil",
   "impact": "Yangi narx shu kursdagi barcha guruhlarning joriy oy qoldig‘iga ta’sir qiladi. Oldingi to‘lovlar saqlanadi.",
   "setupBot": "Botni faollashtirish",
-  "botHelp": "BotFather orqali yangi bot yarating. TELEGRAM_BOT_TOKEN ni Vercel Production sozlamalariga qo‘shib, qayta deploy qiling. Botni faollashtiring, so‘ng Telegramni ulash va Start tugmalarini bosing."
+  "botHelp": "BotFather orqali yangi bot yarating. TELEGRAM_BOT_TOKEN ni Vercel Production sozlamalariga qo‘shib, qayta deploy qiling. Botni faollashtiring, so‘ng Telegramni ulash va Start tugmalarini bosing.",
+  "copy": "Nusxalash",
+  "manualLink": "Start ishlamasa, ushbu buyruqni 5 daqiqa ichida faqat o‘z botingizga shaxsiy xabarda yuboring. Hech kimga ko‘rsatmang."
 }

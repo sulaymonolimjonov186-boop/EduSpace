@@ -8,6 +8,14 @@ export function createWebhook() {
   bot.use(async (ctx, next) => {
     if (ctx.chat?.type === "private") await next();
   });
+  const settings = (lang: string) =>
+    new URL(
+      "/" + lang + "/settings",
+      process.env.NEXTAUTH_URL ||
+        "https://" +
+          (process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+            "eduspace-academy-186.vercel.app"),
+    ).href;
   bot.command("start", async (ctx) => {
     if (/^[0-9a-f]{48}$/.test(ctx.match)) {
       try {
@@ -22,16 +30,24 @@ export function createWebhook() {
         });
         await refresh();
       } catch {
-        await ctx.reply("⌛ /start");
+        await ctx.reply(
+          "⌛ Yangi havola oling · Get a new link · Создайте новую ссылку\n" +
+            settings("uz"),
+        );
         return;
       }
     }
-    await ctx.reply("EduSpace · UZ / RU / EN", {
-      reply_markup: new InlineKeyboard()
-        .text("O‘zbek", "uz")
-        .text("Русский", "ru")
-        .text("English", "en"),
-    });
+    await ctx.reply(
+      (ctx.match && /^[0-9a-f]{48}$/.test(ctx.match)
+        ? "✅ Telegram ulandi · Connected · Подключено\n"
+        : "") + "EduSpace · UZ / RU / EN",
+      {
+        reply_markup: new InlineKeyboard()
+          .text("O‘zbek", "uz")
+          .text("Русский", "ru")
+          .text("English", "en"),
+      },
+    );
   });
   bot.use(async (ctx) => {
     const telegram = String(ctx.from?.id),
@@ -52,14 +68,21 @@ export function createWebhook() {
         Math.max(0, ["uz", "ru", "en"].indexOf(cb || u?.language || ""))
       ];
     if (!u?.active) {
+      const url = settings(tr("uz", "ru", "en"));
       await ctx.reply(
         tr(
-          "Saytda Sozlamalar → Telegramni ulash",
-          "На сайте Настройки → Подключить Telegram",
-          "Open Settings → Link Telegram",
+          "Hisob ulanmagan. Saytdagi Sozlamalarda «Telegramni ulash»ni bosing. Keyin botda Start tugmasini bosing.",
+          "Откройте настройки сайта, нажмите «Подключить Telegram», затем Start в боте.",
+          "Open site settings, choose Link Telegram, then press Start in the bot.",
         ) +
           "\n" +
-          process.env.NEXTAUTH_URL,
+          url,
+        {
+          reply_markup: new InlineKeyboard().url(
+            tr("Sozlamalarni ochish", "Открыть настройки", "Open settings"),
+            url,
+          ),
+        },
       );
       return;
     }
