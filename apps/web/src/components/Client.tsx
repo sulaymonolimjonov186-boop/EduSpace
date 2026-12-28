@@ -53,7 +53,7 @@ type Props = {
   messages: Record<string, string>;
   page?: string;
   catalog: Course[];
-  preview: boolean;
+  enroll: boolean;
   demo: boolean;
   google: boolean;
   bot: string;
@@ -126,7 +126,7 @@ function Telegram({ bot }: { bot: string }) {
   }, [bot]);
   return <div ref={ref} />;
 }
-function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
+function Panel({ page, locale, catalog, demo, google, bot, enroll }: Props) {
   const t = useTranslations(),
     router = useRouter(),
     client = useQueryClient(),
@@ -160,7 +160,6 @@ function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
     queryKey: ["data"],
     enabled: !!page,
     queryFn: async () => {
-      if (preview) return (await import("@/lib/preview")).preview();
       const r = await fetch("/api/data");
       if (r.status === 401) location.assign("/" + locale);
       if (!r.ok) throw Error();
@@ -171,7 +170,7 @@ function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
   });
   useEffect(() => {
     document.documentElement.lang = locale;
-    if (!page || preview) return;
+    if (!page) return;
     const es = new EventSource("/api/events");
     es.onmessage = () => void client.invalidateQueries();
     return () => es.close();
@@ -182,15 +181,6 @@ function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
     if (!parsed.success) return notify(t("invalid"));
     wait(true);
     try {
-      if (preview) {
-        const done = (await import("@/lib/preview")).change(parsed.data);
-        if (done) {
-          await client.invalidateQueries();
-          open("");
-        }
-        notify(done ? "Demo · " + t("saved") : t("dbNeeded"));
-        return;
-      }
       const r = await fetch("/api/data", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -336,31 +326,29 @@ function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
           {logo}
           <div className="flex items-center gap-2">
             {tools}
-            <Button
-              className="primary"
-              onClick={() =>
-                preview ? router.push(path("dashboard")) : open("login")
-              }
-            >
-              {preview ? "Demo" : t("login")}
-            </Button>
+            {(google || bot) && (
+              <Button className="primary" onClick={() => open("login")}>
+                {t("login")}
+              </Button>
+            )}
           </div>
         </header>
         <main>
-          {preview && <p className="tag">{t("preview")}</p>}
           <div className="hero">
             <small>EDUSPACE　/　ENGLISH ACADEMY</small>
             <h1>{t("hero")}</h1>
-            <Button
-              className="primary"
-              onClick={() =>
-                preview ? router.push(path("dashboard")) : open("join")
-              }
-            >
-              {preview ? t("dashboard") : t("join")} <ArrowRight />
-            </Button>
+            {enroll && catalog.length > 0 && (
+              <Button className="primary" onClick={() => open("join")}>
+                {t("join")} <ArrowRight />
+              </Button>
+            )}
           </div>
           <h2>{t("courses")}</h2>
+          {!catalog.length && (
+            <section>
+              <p>{t("noCourses")}</p>
+            </section>
+          )}
           <div className="gridCards">
             {catalog.map((c) => (
               <section key={c.id}>
@@ -368,13 +356,9 @@ function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
                 <h2>{c[locale]}</h2>
                 <p>{t("price")}</p>
                 <strong>{money(c.price)}</strong>
-                <Button
-                  onClick={() =>
-                    preview ? router.push(path("courses")) : open(c.id)
-                  }
-                >
-                  {preview ? t("courses") : t("join")}
-                </Button>
+                {enroll && (
+                  <Button onClick={() => open(c.id)}>{t("join")}</Button>
+                )}
               </section>
             ))}
           </div>
@@ -398,10 +382,12 @@ function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
           ? dialog(
               "login",
               <>
-                <Button disabled={!google} onClick={() => signIn("google")}>
-                  Google · {t("login")}
-                </Button>
-                <Telegram bot={bot} />
+                {google && (
+                  <Button onClick={() => signIn("google")}>
+                    Google · {t("login")}
+                  </Button>
+                )}
+                {bot && <Telegram bot={bot} />}
               </>,
             )
           : modal &&
@@ -1140,17 +1126,13 @@ function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
               {t(d.role)} · {d.users.find((u) => u.id === d.me)?.email}
             </p>
             <div className="tools">{tools}</div>
-            <Button disabled={!d.bot} onClick={() => post("link")}>
-              {t("link")}{" "}
-              {d.users.find((u) => u.id === d.me)?.linked ? "✓" : ""}
-            </Button>
-            <Button
-              onClick={() =>
-                preview
-                  ? router.push("/" + locale)
-                  : signOut({ callbackUrl: "/" + locale })
-              }
-            >
+            {bot && (
+              <Button onClick={() => post("link")}>
+                {t("link")}{" "}
+                {d.users.find((u) => u.id === d.me)?.linked ? "✓" : ""}
+              </Button>
+            )}
+            <Button onClick={() => signOut({ callbackUrl: "/" + locale })}>
               {t("logout")}
             </Button>
           </section>
@@ -1215,11 +1197,7 @@ function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
           </div>
           <button
             aria-label={t("logout")}
-            onClick={() =>
-              preview
-                ? router.push("/" + locale)
-                : signOut({ callbackUrl: "/" + locale })
-            }
+            onClick={() => signOut({ callbackUrl: "/" + locale })}
           >
             <LogOut />
           </button>
@@ -1247,7 +1225,6 @@ function Panel({ page, locale, catalog, demo, google, bot, preview }: Props) {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          {preview && <p className="tag">{t("preview")}</p>}
           {page !== "dashboard" && (
             <div className="row">
               <h1>{t(page)}</h1>

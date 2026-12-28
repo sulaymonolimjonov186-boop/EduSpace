@@ -80,6 +80,5 @@
   "profile": "Profil",
   "send": "Yuborish",
   "confirm": "Amalni tasdiqlaysizmi?",
-  "preview": "Demo · O‘zgarishlar faqat shu oynada saqlanadi. Shaxsiy ma’lumot kiritmang.",
-  "dbNeeded": "Bu amal uchun baza ulanishi kerak."
+  "noCourses": "Hozircha ro‘yxatdan o‘tish uchun ochiq kurslar yo‘q."
 }

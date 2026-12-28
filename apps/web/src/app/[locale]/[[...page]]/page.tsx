@@ -17,16 +17,23 @@ export default async function Page({
         page.length > 1))
   )
     notFound();
-  const preview =
-    !process.env.DATABASE_URL ||
-    (!demo &&
-      (!process.env.NEXTAUTH_SECRET ||
-        !process.env.GOOGLE_CLIENT_ID ||
-        !process.env.GOOGLE_CLIENT_SECRET));
-  const courses =
-    process.env.DATABASE_URL && !page ? await db.course.findMany() : [];
-  const user = preview ? null : await viewer();
-  if (!preview && !user && page) redirect("/" + locale);
+  const e = process.env;
+  const google = !!(
+    e.NEXTAUTH_SECRET &&
+    e.NEXTAUTH_URL &&
+    e.GOOGLE_CLIENT_ID &&
+    e.GOOGLE_CLIENT_SECRET
+  );
+  const bot =
+    e.NEXTAUTH_SECRET &&
+    e.NEXTAUTH_URL &&
+    e.TELEGRAM_BOT_TOKEN &&
+    e.TELEGRAM_WEBHOOK_SECRET
+      ? e.TELEGRAM_BOT_USERNAME || ""
+      : "";
+  const user = demo || google || bot ? await viewer() : null;
+  if (!user && page) redirect("/" + locale);
+  const courses = !page ? await db.course.findMany() : [];
   if (user && !page) redirect("/" + locale + "/dashboard");
   return (
     <Client
@@ -35,15 +42,11 @@ export default async function Page({
         (await import("../../../../messages/" + locale + ".json")).default
       }
       page={page?.[0]}
-      preview={preview}
-      catalog={
-        preview && !courses.length && !page
-          ? (await import("@/lib/sample.json")).default.courses
-          : courses
-      }
+      catalog={courses}
       demo={demo}
-      google={!!process.env.GOOGLE_CLIENT_ID}
-      bot={process.env.TELEGRAM_BOT_USERNAME || ""}
+      google={google}
+      bot={bot}
+      enroll={!!e.NEXTAUTH_URL && !!(google || demo)}
     />
   );
 }
